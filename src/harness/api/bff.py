@@ -254,10 +254,13 @@ def configured_bff():
     secure = os.environ.get("HARNESS_COOKIE_SECURE", "true")
     if secure not in ("true", "false"):
         raise ValueError("HARNESS_COOKIE_SECURE must be true or false")
+    resources = ["fe", "zambeel"]
+    if os.environ.get("HARNESS_SAKAI_SCOPE"):
+        resources.append("sakai")
     settings = Settings(os.environ["HARNESS_ENTRA_TENANT_ID"], os.environ["HARNESS_CLIENT_ID"],
         os.environ["HARNESS_CALLBACK_URL"], os.environ["HARNESS_FRONTEND_ORIGIN"],
         secure == "true",
-        {server:os.environ[f"HARNESS_{server.upper()}_SCOPE"] for server in ("fe", "zambeel")})
+        {server:os.environ[f"HARNESS_{server.upper()}_SCOPE"] for server in resources})
     secret = os.environ.get("HARNESS_CLIENT_SECRET")
     if not secret:
         raise ValueError("HARNESS_CLIENT_SECRET must be provisioned in private backend configuration")

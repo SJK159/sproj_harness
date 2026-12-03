@@ -51,6 +51,9 @@ class AuthenticatedMCP:
                 value = json.loads("".join(c.text for c in result.content if c.type == "text"))
             if not isinstance(value, dict):
                 raise MCPUnavailable("MCP returned an unexpected response")
+            if server == "sakai" and value.get("error_type") in {"AccessDenied", "SakaiAccessDenied", "InvalidArguments"}:
+                code = value["error_type"]
+                return {"error": code, "error_type": code}
             if value.get("error_type"):
                 if value["error_type"] not in {"NotEligible", "DuplicateCase", "WrongState", "NotYourCase", "NotCourseOwner", "InvalidTransition"}:
                     raise MCPUnavailable("MCP service could not complete the operation")
