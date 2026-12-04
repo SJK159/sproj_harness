@@ -1,5 +1,7 @@
 # MCP / Entra / Sakai status for Ammar
 
+> Historical snapshot. For completed service provisioning and real-token results, see [4 December handoff](live-entra-handoff-2026-12-04.md). Its updated statuses supersede pending items below.
+
 **From:** Nausherwan
 **As of:** 3 December 2026
 **Branch:** `nausher`
