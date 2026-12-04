@@ -1,4 +1,4 @@
-# LUMS Process Orchestrator - `ammar` branch
+# LUMS Process Orchestrator - `Fall-Final` integration
 
 A senior-year project for LUMS SProj 2026-27, Group 4, supervised by Dr. Ali
 Khawaja. The application helps a student request force enrollment: check academic
@@ -8,19 +8,15 @@ an authorized enrollment, and retain the case history and audit trail.
 **All academic data is synthetic. FE rules are team placeholders, not official
 LUMS policy. This branch is not a live integration with the university's systems.**
 
-This README is the entry point for **Ammar's Agent/Orchestrator branch**. It
-explains the repository, additions relative to `main`, execution, and what remains.
-The comparison baseline is `main` at `8e234b8`. Ammar's implementation commits
-are `e49e065`, `a4329db`, and `13eeaac` (16 November 2026). On 19 November,
-`ammar` fast-forwarded to Nausher's published `e7e3ad6`, integrating his MCP
-authentication, service execution and atomic handoff work without changing main.
+**Start with [Fall-Final context and continuation guide](docs/FALL-FINAL-CONTEXT.md).**
+It records the exact integrated branch heads, implemented behavior, private
+configuration handoff, verified evidence, remaining work and staged workflow tests.
 
-**Active scope (19 November 2026): force enrollment only.** Complete and verify
-the assigned Agent/Orchestrator work for this workflow. Sakai dashboards and
-other proposed automations are outside this increment. The shared account
-register now confirms S1, S2, I1 and I2; passwords are never part of the repo.
-See [force-enrollment acceptance](docs/force-enrollment-acceptance.md) for the
-tested path, exact test boundaries and remaining live prerequisites.
+On 4 December 2026, `Fall-Final` integrated `ammar`, `nausher` and `hussain`.
+The active work is force-enrollment integration and full live acceptance, with the
+read-only Sakai pilot preserved. The sections below retain the detailed Ammar
+implementation history; the continuation guide supersedes older status claims.
+Academic data remains synthetic. Passwords and application secrets stay outside git.
 
 ## Contents
 
@@ -126,8 +122,8 @@ the chosen browser sign-in flow; the later BFF agreement supersedes browser OBO.
 **Worker and FE integration code are implemented.** Nausher's integrated changes
 provide the service-only endpoint, independent MCP JWT/scope/role checks,
 atomic approval/enqueue, periodic confirmed-submission recovery, FE application
-calls to Zambeel, and process-safe case locking. Actual Entra application-role
-grants and private service credentials remain live provisioning prerequisites.
+calls to Zambeel, and process-safe case locking. Private service configuration has now been received and real worker/FE tokens
+independently validated. Full live workflow acceptance remains pending.
 See [the receiving-side runbook](docs/entra-mcp.md).
 
 ### 5. Frontend and dashboard changes
@@ -456,11 +452,11 @@ items, with ownership and acceptance criteria rather than an unqualified TODO.
 
 | Remaining item | Owner/dependency | Done when |
 |---|---|---|
-| Live Entra service configuration | Nausherwan: v2 API tokens, worker app/credential, FE credential, application-role grants and explicit app allowlists | Real resource tokens pass the already-implemented validators and service operation |
-| Persistent worker deployment | Nausherwan + infrastructure owner | Separate private configurations/URLs and shared persistent case/outbox DB; worker is supervised and survives restart |
+| Local runtime configuration | Ammar: adapt the received private configuration and Windows paths | Local services use the intended resource tokens and persistent paths |
+| Persistent worker deployment | Ammar, with infrastructure coordination | Separate private configurations/URLs and shared persistent case/outbox DB; worker is supervised and survives restart |
 | Live four-account acceptance | S1/S2/I1/I2 are now provisioned and mapped; test actual role grants | Real instructor ownership and cross-user refusals pass with issued Entra tokens |
-| Model configuration | Private provider settings from the team | Model-backed agent runs work; no fake model substituted |
-| Notification and instructor-list contracts | Nausherwan supplies agreed MCP operations; Ammar connects client/UI once supplied | Authenticated dashboard works through FE rather than personal SQL bypasses |
+| Model validation | Ammar: private provider settings received; validate them live | Model-backed agent runs work; no fake model substituted |
+| Notification and instructor-list contracts | Ammar: implement four transferred MCP operations and connect BFF; coordinate UI with Saad | Authenticated dashboard works through FE rather than personal SQL bypasses |
 | Expired approval review/reapproval | Coordinated FE/workflow policy | Case is retained and explicitly reviewed after 24-hour approval expiry; no bypass/automatic renewal |
 | Hosted deployment | Yahya: HTTPS, exact origins/callback, proxy streaming/log settings, restricted persistent files | Cookie/login/streams and worker recovery pass on the target host |
 | Full live acceptance | Team, with Ammar verifying agent flow | Real S1 login -> eligibility -> confirmation -> real instructor approval -> student offline/backend restart -> one enrollment, complete audit and memory |
@@ -469,8 +465,8 @@ The MCP endpoint, JWT validation, atomic outbox hook, FE SUBMITTED recovery and
 FE-to-Zambeel execution/concurrency code are integrated from Nausher's `e7e3ad6`
 and covered locally. They are not outstanding implementation requests to him.
 Notification/instructor-list support remains an interface gap: instructors can
-currently open an owned case by ID. Sakai and other automations are outside the
-active scope and do not block force-enrollment validation.
+currently open an owned case by ID. Read-only Sakai is integrated and needs live acceptance; additional automations
+remain outside this increment. See the continuation guide for current scope.
 
 The current browser flow uses a query callback for registered loopback development.
 MSAL recommends form_post; any hosted switch needs coordinated callback/login-cookie

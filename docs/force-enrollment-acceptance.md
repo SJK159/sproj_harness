@@ -1,5 +1,8 @@
 # Force enrollment: scope, acceptance and remaining work
 
+> Historical acceptance record. For current integration, received private configuration,
+> ownership and remaining live tests, read [Fall-Final context](FALL-FINAL-CONTEXT.md).
+
 Updated 19 November 2026. Branch: `ammar`. Baseline main: `8e234b8`.
 
 ## Scope and ownership

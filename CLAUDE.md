@@ -7,19 +7,18 @@ This repo is the orchestrator: one deep agent (LangChain `deepagents`, running o
 
 ## Current target
 
-2026-11-19 scope: **force enrollment is the only active automation**. Other planned
-automations and Sakai dashboards are outside this increment. Ammar's `ammar` branch
-adds backend-managed Entra login,
-authenticated MCP transport, verified identity, durable worker components and
-terminal graph/memory reconciliation. See `docs/ammar-agent-integration.md` and
-`docs/infrastructure-crosswalk.md` for implemented versus pending status. The
-flow below remains the local demo. BFF decisions go to FE; the service worker
-completes approved cases without student presence. Nausherwan owns MCP server
-authorization/permissions. His published `e7e3ad6` is integrated: receiving-side
-JWT validation, worker-only execution, atomic approval/outbox and FE recovery are
-implemented and locally tested. Actual service grants/credentials and live
-Entra/model acceptance remain pending. S1/S2/I1/I2 are mapped; no account passwords
-belong in git. See `docs/force-enrollment-acceptance.md` for current evidence.
+**Read [docs/FALL-FINAL-CONTEXT.md](docs/FALL-FINAL-CONTEXT.md) first.**
+As of 4 December 2026, `Fall-Final` integrates Ammar's orchestrator/BFF/worker,
+Nausher's authenticated MCPs and read-only Sakai adapter, and Hussain's pilot handoff.
+The private runtime bundle was received; Microsoft-issued worker and FE service
+tokens were independently validated. This does not establish full live acceptance.
+Next stages: adapt local configuration, implement the four transferred MCP
+dashboard operations, isolate optional Sakai token acquisition, run real-user
+workflow/recovery tests, then deploy and verify hosting. Update the context guide
+after each milestone. Keep secrets outside git.
+
+The flow below describes the original CLI demo. In integrated mode BFF decisions
+go to FE, and the service worker completes approved cases without student presence.
 
 Force enrollment, end to end:
 
@@ -41,8 +40,8 @@ Deep agent concepts this build must exercise: planning (`write_todos`, opt-in in
 Still outside this branch: RAG/vector store, real PeopleSoft integration, unrelated
 domain agents/workflows, TA-ship, advising, Outlook and infrastructure administration.
 The November assignment brings agent-side authentication/frontend integration into
-scope for force enrollment. Sakai and other automations are outside the current
-increment; no synthetic results are presented as live.
+scope for force enrollment. Read-only Sakai pilot verification is now included; Sakai writes and unrelated
+automations remain separate. No synthetic results are presented as live.
 
 ## Non-negotiable invariants
 

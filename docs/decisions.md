@@ -422,3 +422,15 @@ graph/subagent and real HTTP FE/Zambeel validators/workflow/worker, including
 session removal and fresh API/checkpointer recovery. Only Microsoft issuance and
 model replies are synthetic. Passing this does not establish real Entra or model
 acceptance; service credentials/grants and live verification remain explicit.
+
+
+## 2026-12-04: Fall-Final integration and continuation record
+
+Create `Fall-Final` from Ammar's `95a0f56`, then merge Nausher's `9117970`
+and Hussain's `754f0fa` without source conflicts. Preserve source branches and
+their histories, including Ammar's four full-stack tests. Use
+[the continuation guide](FALL-FINAL-CONTEXT.md) as the current status entry point:
+it separates implemented code, teammate evidence, independently verified results
+and pending live acceptance. Private configuration has been received; do not
+repeat historical requests for it or commit its contents. Missing dashboard MCP
+operations and full real-user workflow testing remain subsequent milestones.
