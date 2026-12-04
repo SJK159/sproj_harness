@@ -118,6 +118,26 @@ def test_two_servers_discover_tools_prompts_completions_and_identity(servers):
     assert call("zambeel", "check_my_eligibility", {"course_id": "CS412", "section": "S1"}, actor="S2")["can_submit"] is False
 
 
+def test_authenticated_dashboard_lists_and_notification_ownership(servers):
+    submit("FE-dashboard")
+
+    pending = fe("get_pending_cases", actor="I1", role="instructor")
+    assert [row["case_id"] for row in pending["cases"]] == ["FE-dashboard"]
+    assert fe("get_pending_cases", actor="I2", role="instructor")["cases"] == []
+
+    inbox = fe("get_my_notifications", actor="I1", role="instructor")["notifications"]
+    assert inbox and inbox[0]["case_id"] == "FE-dashboard"
+    notice_id = inbox[0]["notification_id"]
+    with pytest.raises(RemoteError):
+        fe("mark_notifications_read", {"ids": [notice_id]}, actor="I2", role="instructor")
+    assert fe("mark_notifications_read", {"ids": [notice_id]}, actor="I1", role="instructor")["updated"] == [notice_id]
+
+    approve("FE-dashboard")
+    decided = fe("get_decided_cases", actor="I1", role="instructor")
+    assert [row["case_id"] for row in decided["cases"]] == ["FE-dashboard"]
+    assert fe("get_pending_cases", actor="I1", role="instructor")["cases"] == []
+
+
 def test_approval_required_wrong_owner_refused_then_completes_once(servers):
     from harness.workflow import WrongState
     prepare()

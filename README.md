@@ -134,8 +134,8 @@ See [the receiving-side runbook](docs/entra-mcp.md).
 - Demo identity switching/reset hidden in authenticated mode; demo mode is preserved.
 - Zambeel profile and FE student cases/details use the existing MCP contracts.
 - Non-overlapping session polling and recovered terminal chat display.
-- Missing notification/instructor-list contracts are explicitly unavailable in BFF
-  mode rather than being replaced with invented live data or personal SQL bypasses.
+- Authenticated notification and instructor-list contracts are routed through FE
+  MCP in BFF mode rather than personal SQL bypasses.
 
 ### 6. Terminal graph and memory reconciliation
 
@@ -456,7 +456,7 @@ items, with ownership and acceptance criteria rather than an unqualified TODO.
 | Persistent worker deployment | Ammar, with infrastructure coordination | Separate private configurations/URLs and shared persistent case/outbox DB; worker is supervised and survives restart |
 | Live four-account acceptance | S1/S2/I1/I2 are now provisioned and mapped; test actual role grants | Real instructor ownership and cross-user refusals pass with issued Entra tokens |
 | Model validation | Ammar: private provider settings received; validate them live | Model-backed agent runs work; no fake model substituted |
-| Notification and instructor-list contracts | Ammar: implement four transferred MCP operations and connect BFF; coordinate UI with Saad | Authenticated dashboard works through FE rather than personal SQL bypasses |
+| Notification and instructor-list contracts | Implemented in FE MCP and connected through BFF; coordinate UI with Saad | Authenticated dashboard works through FE rather than personal SQL bypasses |
 | Expired approval review/reapproval | Coordinated FE/workflow policy | Case is retained and explicitly reviewed after 24-hour approval expiry; no bypass/automatic renewal |
 | Hosted deployment | Yahya: HTTPS, exact origins/callback, proxy streaming/log settings, restricted persistent files | Cookie/login/streams and worker recovery pass on the target host |
 | Full live acceptance | Team, with Ammar verifying agent flow | Real S1 login -> eligibility -> confirmation -> real instructor approval -> student offline/backend restart -> one enrollment, complete audit and memory |
@@ -464,8 +464,9 @@ items, with ownership and acceptance criteria rather than an unqualified TODO.
 The MCP endpoint, JWT validation, atomic outbox hook, FE SUBMITTED recovery and
 FE-to-Zambeel execution/concurrency code are integrated from Nausher's `e7e3ad6`
 and covered locally. They are not outstanding implementation requests to him.
-Notification/instructor-list support remains an interface gap: instructors can
-currently open an owned case by ID. Read-only Sakai is integrated and needs live acceptance; additional automations
+The dashboard list and notification operations now use authenticated FE MCP
+contracts; instructors can still open an owned case by ID for detailed actions.
+Read-only Sakai is integrated and needs live acceptance; additional automations
 remain outside this increment. See the continuation guide for current scope.
 
 The current browser flow uses a query callback for registered loopback development.

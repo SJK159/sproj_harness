@@ -292,15 +292,20 @@ def create_app(agent: Any = None, store: BaseStore | None = None, *, verifier: A
         return views.memory(store, student_id)
 
     @app.get("/api/students/{recipient_id}/notifications")  # also serves instructor ids
-    def list_notifications(recipient_id: str, conn: Db) -> list[dict[str, Any]]:
+    def list_notifications(recipient_id: str, conn: Db, request: Request) -> list[dict[str, Any]]:
         if bff:
-            raise HTTPException(503, "FE notification interface is not available yet")
+            person = request.state.principal
+            return mcp_call("fe", "get_my_notifications", actor=person.actor_id,
+                            role=person.role.lower())["notifications"]
         return views.notifications_for(conn, recipient_id)
 
     @app.post("/api/notifications/read", status_code=204)
-    def mark_read(body: ReadBody, conn: Db) -> Response:
+    def mark_read(body: ReadBody, conn: Db, request: Request) -> Response:
         if bff:
-            raise HTTPException(503, "FE notification interface is not available yet")
+            person = request.state.principal
+            mcp_call("fe", "mark_notifications_read", {"ids": body.ids},
+                     actor=person.actor_id, role=person.role.lower())
+            return Response(status_code=204)
         with conn:
             conn.executemany("UPDATE notifications SET read_at = ? WHERE notification_id = ? AND read_at IS NULL",
                              [(views.now(), i) for i in body.ids])
@@ -393,15 +398,19 @@ def create_app(agent: Any = None, store: BaseStore | None = None, *, verifier: A
         return detail
 
     @app.get("/api/instructors/{instructor_id}/pending")
-    def list_pending(instructor_id: str, conn: Db) -> list[dict[str, Any]]:
+    def list_pending(instructor_id: str, conn: Db, request: Request) -> list[dict[str, Any]]:
         if bff:
-            raise HTTPException(503, "FE instructor-list interface is not available yet; open an owned case by ID")
+            person = request.state.principal
+            return mcp_call("fe", "get_pending_cases", actor=person.actor_id,
+                            role=person.role.lower())["cases"]
         return views.pending_for(conn, instructor_id)
 
     @app.get("/api/instructors/{instructor_id}/decided")
-    def list_decided(instructor_id: str, conn: Db) -> list[dict[str, Any]]:
+    def list_decided(instructor_id: str, conn: Db, request: Request) -> list[dict[str, Any]]:
         if bff:
-            raise HTTPException(503, "FE instructor-list interface is not available yet")
+            person = request.state.principal
+            return mcp_call("fe", "get_decided_cases", actor=person.actor_id,
+                            role=person.role.lower())["cases"]
         return views.decided_by(conn, instructor_id)
 
     def prepare_decision(case_id: str, body: DecisionBody, conn: Db) -> Run:

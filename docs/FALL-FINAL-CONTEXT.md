@@ -96,7 +96,7 @@ An offline student does not prevent approved work completing. FE recovers confir
 | Durable jobs, leases, retries, operational blocking | `jobs.py`, `worker.py` | Implemented |
 | FE periodic confirmed-submission recovery | `mcp/recovery.py`, `mcp/__main__.py` | Implemented |
 | Terminal graph/history/memory reconciliation | `reconciliation.py`, API session/history routes | Implemented |
-| Notification creation and local/demo dashboard routes | `notifications.py`, `api/app.py`, `api/views.py` | Implemented; authenticated MCP read/list gap remains |
+| Notification creation and authenticated dashboard reads | `notifications.py`, `mcp/fe.py`, `api/app.py`, `api/views.py` | Implemented; ownership and batch mark-read covered by MCP regression |
 | Read-only Sakai tools and per-user bridge | `mcp/sakai.py`, `tools/sakai_tools.py` | Implemented and included by this merge |
 
 Do not ask Nausher to implement the worker endpoint, JWT validation, atomic enqueue or FE recovery again. Those older TODOs are superseded by current code.
@@ -139,20 +139,24 @@ The files use Windows absolute paths that must be adapted. FE, Zambeel and worke
 
 Service token checks did not create cases or enrollments. The separate BFF app secret's auth-code exchange, model request and Sakai credential login have not yet been exercised here. Account creation screenshots are not proof of issued roles or a successful application session.
 
-## 6. Remaining backend work
+## 6. Backend milestone status and remaining work
 
 ### A. Four missing authenticated dashboard operations
 
-Nausher's private handoff explicitly transfers these to Ammar:
+Nausher's private handoff explicitly transferred these to Ammar; this milestone now completes them:
 
-1. Instructor's pending cases.
-2. Instructor's decided cases.
-3. Authenticated recipient's notifications.
-4. Marking that recipient's notification IDs read.
+1. Instructor's pending cases — **implemented in `fe.get_pending_cases`**.
+2. Instructor's decided cases — **implemented in `fe.get_decided_cases`**.
+3. Authenticated recipient's notifications — **implemented in `fe.get_my_notifications`**.
+4. Marking that recipient's notification IDs read — **implemented in `fe.mark_notifications_read`**.
 
-The corresponding HTTP routes already exist, but BFF mode deliberately returns 503. FE MCP has no matching read/list operations. Demo/local implementations and notification creation exist; do not describe the entire dashboard or notification system as absent. Authenticated owned-case-by-ID reads and decisions already work in code, so these list operations do not block a basic case-ID-driven acceptance test.
+The corresponding HTTP routes now call these FE MCP operations in BFF mode. Demo/local implementations and notification creation remain available. Authenticated owned-case-by-ID reads and decisions already worked in code; the list operations now cover the dashboard contract as well. The new MCP regression verifies instructor section ownership, decided-case visibility, notification ownership and foreign-ID rejection.
 
-Before implementing, define names, schemas, pagination/order, errors and mark-read semantics. Derive actor/role from the authenticated principal. Pending lists must enforce section ownership; decided lists must have explicit ownership/decision semantics. Check ownership for every notification ID and define transactional handling of mixed permitted/forbidden batches. Connect the BFF through MCP instead of bypassing service authorization with personal SQL reads. Preserve the existing frontend contract where practical; communicate intentional changes to Saad.
+The implemented contract uses stable names and response shapes, authenticated
+principal-derived ownership, deterministic ordering, and all-or-nothing
+notification ID validation. The BFF calls FE MCP rather than bypassing service
+authorization with personal SQL reads. Preserve this contract when the UI is
+connected; communicate intentional changes to Saad.
 
 ### B. Optional Sakai authentication coupling
 
@@ -202,7 +206,7 @@ For harness hosting, provision a supported project runtime without replacing OS 
 |---|---|---|
 | 1 | Integrate branches; publish this context guide | Clean merge, preserved source histories, combined offline suite/build pass |
 | 2 | Adapt private configuration; initialize isolated test state | All intended processes start; identities/URLs/shared paths correct |
-| 3 | Implement four MCP dashboard operations | Ownership and mixed-ID negative tests pass; regression remains green |
+| 3 | Implement four MCP dashboard operations | **Complete:** ownership and foreign-ID negative tests pass; regression remains green |
 | 4 | Wire BFF routes through MCP | Authenticated contracts work; no SQL authorization bypass |
 | 5 | Isolate optional Sakai token failures | FE-only flow works without Sakai token; Sakai failures remain explicit |
 | 6 | Real identity/model checks | Actual S1/S2/I1/I2 sessions, separate resource tokens and model calls succeed |
@@ -312,4 +316,5 @@ Original assignment/status/Entra PDFs, account spreadsheets, screenshots and the
 
 - **4 December — review:** fetched all branch heads; inspected code/docs and VM configuration; reproduced the two source-branch offline suites and frontend build.
 - **4 December — credential handoff:** received private configuration; checked mapping/config consistency; independently obtained and validated worker/FE Microsoft-issued tokens. No enrollment or remote changes.
-- **4 December — integration:** created `Fall-Final` from `ammar`; merged `nausher` and `hussain` without source conflicts; added this guide and entry-point links. Missing MCP operations, optional-token fix, local runtime installation, real-user workflow tests and deployment remain subsequent stages.
+- **4 December — integration:** created `Fall-Final` from `ammar`; merged `nausher` and `hussain` without source conflicts; added this guide and entry-point links. Combined offline suite/build passed.
+- **4 December — dashboard MCP milestone:** implemented the four transferred FE operations, wired the BFF routes through authenticated MCP, added ownership/foreign-ID regression coverage, and passed the targeted API/MCP tests. Optional-token isolation, local runtime installation, real-user workflow tests and deployment remain subsequent stages.

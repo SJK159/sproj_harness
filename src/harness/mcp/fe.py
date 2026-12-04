@@ -15,6 +15,7 @@ from harness.mcp.security import caller, require_service
 from harness.mcp.entra import mode
 from harness.mcp.execution import case_lock, service_result
 from harness.notifications import notify
+from harness.api.views import case_view, notification_view
 from harness import workflow
 
 
@@ -110,6 +111,61 @@ def create_server():
             return {"cases": [dict(r) for r in conn.execute(
                 "SELECT case_id, offering_id, state, next_action, updated_at FROM cases WHERE student_id = ? ORDER BY created_at",
                 (person.actor,))]}
+
+    @server.tool()
+    @domain_result
+    def get_pending_cases() -> dict:
+        """List cases awaiting approval for the authenticated instructor's sections."""
+        person = caller("instructor")
+        with closing(connect()) as conn:
+            rows = conn.execute(
+                """SELECT c.* FROM cases c JOIN offerings o ON o.offering_id = c.offering_id
+                   WHERE o.instructor_id = ? AND c.state = 'AWAITING_APPROVAL'
+                   ORDER BY c.updated_at, c.case_id""", (person.actor,)).fetchall()
+            return {"cases": [case_view(conn, row) for row in rows]}
+
+    @server.tool()
+    @domain_result
+    def get_decided_cases() -> dict:
+        """List cases on which the authenticated instructor has recorded a decision."""
+        person = caller("instructor")
+        with closing(connect()) as conn:
+            rows = conn.execute(
+                """SELECT c.* FROM cases c JOIN approvals a ON a.case_id = c.case_id
+                   WHERE a.instructor_id = ? GROUP BY c.case_id
+                   ORDER BY MAX(a.created_at) DESC, c.case_id""", (person.actor,)).fetchall()
+            return {"cases": [case_view(conn, row) for row in rows]}
+
+    @server.tool()
+    @domain_result
+    def get_my_notifications() -> dict:
+        """List notifications owned by the authenticated student or instructor."""
+        person = caller()
+        with closing(connect()) as conn:
+            rows = conn.execute(
+                "SELECT * FROM notifications WHERE recipient_id = ? ORDER BY notification_id DESC",
+                (person.actor,)).fetchall()
+            return {"notifications": [notification_view(row) for row in rows]}
+
+    @server.tool()
+    @domain_result
+    def mark_notifications_read(ids: list[int]) -> dict:
+        """Mark owned notifications read; reject missing or foreign IDs as one batch."""
+        person = caller()
+        if any(type(identifier) is not int for identifier in ids):
+            raise ValueError("Notification IDs must be integers.")
+        with closing(connect()) as conn:
+            rows = conn.execute(
+                "SELECT notification_id, recipient_id FROM notifications WHERE notification_id IN (%s)"
+                % ",".join("?" for _ in ids), ids).fetchall() if ids else []
+            found = {row["notification_id"]: row["recipient_id"] for row in rows}
+            if set(found) != set(ids) or any(recipient != person.actor for recipient in found.values()):
+                raise PermissionError("Notification unavailable.")
+            with conn:
+                conn.executemany(
+                    "UPDATE notifications SET read_at = datetime('now') WHERE notification_id = ? AND read_at IS NULL",
+                    [(identifier,) for identifier in ids])
+            return {"updated": ids}
 
     @server.tool()
     @domain_result
