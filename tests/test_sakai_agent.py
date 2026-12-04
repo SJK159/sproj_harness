@@ -38,6 +38,31 @@ def test_optional_sakai_bff_configuration(tmp_path,monkeypatch):
     assert configured_bff().settings.scopes['sakai']=='api://sakai/mcp.access'
 
 
+def test_sakai_token_outage_does_not_block_fe_message(login_system, monkeypatch):
+    """Sakai is acquired lazily; ordinary FE requests keep working if it is down."""
+    from fastapi import HTTPException
+    s = login_system
+    monkeypatch.setenv('HARNESS_MCP_ALLOW_LOOPBACK', 'true')
+    s.bff.settings.scopes['sakai'] = 'api://sakai/mcp.access'
+    original = s.bff.application
+    def application(cache):
+        app, store = original(cache)
+        acquire = app.acquire_token_silent
+        def token(scopes, account):
+            if scopes == ['api://sakai/mcp.access']:
+                raise HTTPException(503, 'Sakai unavailable')
+            return acquire(scopes, account)
+        app.acquire_token_silent = token
+        return app, store
+    s.bff.application = application
+    s.client = TestClient(create_app(s.flow.agent(scripted(call('get_my_profile'))), s.flow.store(), bff=s.bff))
+    sign_in(s)
+    sid = session(s.client)
+    evs = events(s.client.post(f'/api/sessions/{sid}/messages', json={'student_id':'S1','text':'Show my profile'}))
+    assert evs[-1]['status'] == 'answered'
+    assert not any(c[0] == 'token' and c[1] == ['api://sakai/mcp.access'] for c in s.calls)
+
+
 @pytest.mark.parametrize('authenticated',[False,True])
 def test_no_demo_or_missing_transport_fallback(authenticated):
     saved=current_transport.set(None)

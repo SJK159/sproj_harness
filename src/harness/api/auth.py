@@ -92,7 +92,12 @@ class ApiAuthorization:
                 self.bff.check_csrf(request, data)
             if request.method == "POST" and request.url.path.endswith(("/messages", "/resume")):
                 # Resolve interaction-required before launching an SSE worker.
+                # Sakai is an optional read-only capability. Its delegated token
+                # must be acquired only when Sakai tools are actually invoked;
+                # an outage there must not block ordinary FE confirmation/resume.
                 for server in self.bff.settings.scopes:
+                    if server == "sakai":
+                        continue
                     await run_in_threadpool(self.bff.token, reference, server)
             current_transport.set(AuthenticatedMCP(person,
                 lambda server:self.bff.token(reference, server),

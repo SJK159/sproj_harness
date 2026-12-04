@@ -158,9 +158,13 @@ notification ID validation. The BFF calls FE MCP rather than bypassing service
 authorization with personal SQL reads. Preserve this contract when the UI is
 connected; communicate intentional changes to Saad.
 
-### B. Optional Sakai authentication coupling
+### B. Optional Sakai authentication coupling — **fixed in this milestone**
 
-`ApiAuthorization.__call__` pre-acquires every configured resource token before POST `/messages` and `/resume`. Enabling `HARNESS_SAKAI_SCOPE` makes a failed Sakai token acquisition block unrelated FE chat/confirmation resumes. This is an existing behavior, not fixed by integration.
+`ApiAuthorization.__call__` now pre-acquires the required FE/Zambeel resource
+tokens but skips Sakai. Sakai remains acquired lazily when a Sakai tool is
+actually invoked, so a Sakai token outage cannot block ordinary FE chat or
+confirmation/resume. Regression coverage is in
+`tests/test_sakai_agent.py::test_sakai_token_outage_does_not_block_fe_message`.
 
 Separate optional-resource acquisition from mandatory FE operations and test both paths. Actual Sakai requests must still fail safely without valid authentication. Tools are currently advertised even when Sakai is unconfigured; preserve an honest unavailable response or deliberately gate their exposure. Do not introduce demo/alternate-user fallback.
 
@@ -208,7 +212,7 @@ For harness hosting, provision a supported project runtime without replacing OS 
 | 2 | Adapt private configuration; initialize isolated test state | All intended processes start; identities/URLs/shared paths correct |
 | 3 | Implement four MCP dashboard operations | **Complete:** ownership and foreign-ID negative tests pass; regression remains green |
 | 4 | Wire BFF routes through MCP | Authenticated contracts work; no SQL authorization bypass |
-| 5 | Isolate optional Sakai token failures | FE-only flow works without Sakai token; Sakai failures remain explicit |
+| 5 | Isolate optional Sakai token failures | **Complete:** FE-only flow works without Sakai token; Sakai failures remain explicit |
 | 6 | Real identity/model checks | Actual S1/S2/I1/I2 sessions, separate resource tokens and model calls succeed |
 | 7 | Full FE acceptance | Happy and negative paths yield correct canonical state/audit/notifications |
 | 8 | Failure/recovery acceptance | Restarts, ambiguous responses and retries cannot duplicate enrollment |
@@ -318,3 +322,4 @@ Original assignment/status/Entra PDFs, account spreadsheets, screenshots and the
 - **4 December — credential handoff:** received private configuration; checked mapping/config consistency; independently obtained and validated worker/FE Microsoft-issued tokens. No enrollment or remote changes.
 - **4 December — integration:** created `Fall-Final` from `ammar`; merged `nausher` and `hussain` without source conflicts; added this guide and entry-point links. Combined offline suite/build passed.
 - **4 December — dashboard MCP milestone:** implemented the four transferred FE operations, wired the BFF routes through authenticated MCP, added ownership/foreign-ID regression coverage, and passed the targeted API/MCP tests. Optional-token isolation, local runtime installation, real-user workflow tests and deployment remain subsequent stages.
+- **4 December — optional Sakai isolation:** skipped Sakai during FE auth preflight while retaining lazy Sakai token acquisition; dedicated outage regression passed. Local runtime installation, real-user workflow tests and deployment remain subsequent stages.
