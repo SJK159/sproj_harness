@@ -96,7 +96,7 @@ class ApiAuthorization:
                     await run_in_threadpool(self.bff.token, reference, server)
             current_transport.set(AuthenticatedMCP(person,
                 lambda server:self.bff.token(reference, server),
-                {s:os.environ.get(f"HARNESS_{s.upper()}_MCP_URL", f"http://127.0.0.1:{8101 if s == 'fe' else 8102}/mcp")
+                {s:os.environ.get(f"HARNESS_{s.upper()}_MCP_URL", f"http://127.0.0.1:{dict(fe=8101, zambeel=8102, sakai=8103)[s]}/mcp")
                  for s in self.bff.settings.scopes}, allow_local=os.environ.get("HARNESS_MCP_ALLOW_LOOPBACK") == "true"))
         elif self.verifier is None:
             return
