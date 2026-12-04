@@ -209,11 +209,11 @@ For harness hosting, provision a supported project runtime without replacing OS 
 | Stage | Work | Gate |
 |---|---|---|
 | 1 | Integrate branches; publish this context guide | Clean merge, preserved source histories, combined offline suite/build pass |
-| 2 | Adapt private configuration; initialize isolated test state | All intended processes start; identities/URLs/shared paths correct |
+| 2 | Adapt private configuration; initialize isolated test state | **Local preparation complete:** Mac paths adapted in private workspace, synthetic DB seeded, FE/Zambeel Entra MCP startup/auth boundary passed |
 | 3 | Implement four MCP dashboard operations | **Complete:** ownership and foreign-ID negative tests pass; regression remains green |
 | 4 | Wire BFF routes through MCP | Authenticated contracts work; no SQL authorization bypass |
 | 5 | Isolate optional Sakai token failures | **Complete:** FE-only flow works without Sakai token; Sakai failures remain explicit |
-| 6 | Real identity/model checks | Actual S1/S2/I1/I2 sessions, separate resource tokens and model calls succeed |
+| 6 | Real identity/model checks | **Partial:** real worker/FE tokens and FE→Zambeel live MCP call pass; real user sessions and model calls remain |
 | 7 | Full FE acceptance | Happy and negative paths yield correct canonical state/audit/notifications |
 | 8 | Failure/recovery acceptance | Restarts, ambiguous responses and retries cannot duplicate enrollment |
 | 9 | Real Sakai agent acceptance | Correct course reads, cross-course denial, no FE writes/credential leakage |
@@ -323,3 +323,5 @@ Original assignment/status/Entra PDFs, account spreadsheets, screenshots and the
 - **4 December — integration:** created `Fall-Final` from `ammar`; merged `nausher` and `hussain` without source conflicts; added this guide and entry-point links. Combined offline suite/build passed.
 - **4 December — dashboard MCP milestone:** implemented the four transferred FE operations, wired the BFF routes through authenticated MCP, added ownership/foreign-ID regression coverage, and passed the targeted API/MCP tests. Optional-token isolation, local runtime installation, real-user workflow tests and deployment remain subsequent stages.
 - **4 December — optional Sakai isolation:** skipped Sakai during FE auth preflight while retaining lazy Sakai token acquisition; dedicated outage regression passed. Local runtime installation, real-user workflow tests and deployment remain subsequent stages.
+- **4 December — local runtime preparation:** extracted the private bundle outside Git, adapted Windows paths to the Mac, seeded a fresh ignored synthetic database, generated the protected local session key, and verified FE/Zambeel Entra MCP processes start and reject unauthenticated requests at the HTTP boundary. No live case or enrollment was created.
+- **4 December — live service transport:** obtained Microsoft-issued app tokens from the adapted private configuration; worker→FE token validation passed with `Cases.ExecuteApproved`, FE→Zambeel passed with `Academic.Read` and `Enrollment.ExecuteApproved`, and a live FE→Zambeel `academic_catalogue` call returned sections. Worker→FE was exercised with a nonexistent case ID to verify authorization without creating a job or enrollment. Full real-user/model workflow remains pending.
