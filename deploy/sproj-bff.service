@@ -1,0 +1,25 @@
+[Unit]
+Description=SProj bff
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sproj
+Group=sproj
+WorkingDirectory=/opt/sproj/current
+Environment=HARNESS_ENV_FILE=/etc/sproj/bff.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/sproj/current/.venv/bin/python -m harness.api
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/sproj
+
+[Install]
+WantedBy=multi-user.target

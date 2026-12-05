@@ -439,3 +439,7 @@ operations and full real-user workflow testing remain subsequent milestones.
 ## 2026-12-06 — Visible-tab polling and notification delivery
 
 Enable the existing authenticated notification contracts in the frontend instead of disabling the bell for Entra users. Poll recipient notices/student sessions every five seconds and instructor lists/active case detail every three seconds; pause in hidden tabs and refresh on return. Prevent overlapping requests within each polling loop and retain instructor list data on transient failures. Only mark notification reads after server acknowledgement. Terminal cases and explicit case access/not-found failures stop detail polling. This is UI freshness, separate from durable worker scheduling. Manual polling repetition was skipped at Ammar's request; automated browser coverage uses simulated API responses.
+
+## 2026-12-06 — Hosted test deployment before remaining live acceptance
+
+At Ammar's request, move remaining live authorization/notification and failure-recovery checks after deployment. Host the harness beside Sakai with a separate unprivileged account, isolated Python, private configs, fresh synthetic database and five systemd services. Use `app.revsoft.net` HTTPS and same-origin API/auth routes; preserve Sakai. Keep persistent checkpoint/auth/memory/academic state outside releases and add explicit checkpoint/resource-root environment overrides. Deployment is not acceptance; verify real login, streaming and workflows after Entra callback registration.

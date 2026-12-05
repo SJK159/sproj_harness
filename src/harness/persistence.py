@@ -29,7 +29,7 @@ from langgraph.store.sqlite import SqliteStore
 
 from harness.memory import memory_namespace
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(os.environ.get("HARNESS_RESOURCE_ROOT") or Path(__file__).resolve().parents[2])
 CHECKPOINT_DB = REPO_ROOT / "data" / "checkpoints.db"
 STORE_DB = REPO_ROOT / "data" / "store.db"
 
@@ -50,8 +50,9 @@ def build_backend(store: BaseStore) -> CompositeBackend:
     )
 
 
-def open_checkpointer(path: Path = CHECKPOINT_DB) -> SqliteSaver:
+def open_checkpointer(path: Path | None = None) -> SqliteSaver:
     """SQLite checkpointer: each thread's state survives process restarts."""
+    path = Path(path) if path is not None else Path(os.environ.get("HARNESS_CHECKPOINT_DB") or CHECKPOINT_DB)
     path.parent.mkdir(parents=True, exist_ok=True)
     return SqliteSaver(sqlite3.connect(path, check_same_thread=False))
 
