@@ -13,9 +13,23 @@ export function useInstructorCases() {
   const [decided, setDecided] = useState<Case[] | null>(null);
   useEffect(() => {
     let alive = true;
-    void api.listPending(instructorId).then((p) => alive && setPending(p)).catch(() => alive && setPending([]));
-    void api.listDecided(instructorId).then((d) => alive && setDecided(d)).catch(() => alive && setDecided([]));
-    return () => { alive = false; };
+    const refresh = async () => {
+      const [p, d] = await Promise.allSettled([api.listPending(instructorId), api.listDecided(instructorId)]);
+      if (!alive) return;
+      setPending(p.status === 'fulfilled' ? p.value : []);
+      setDecided(d.status === 'fulfilled' ? d.value : []);
+    };
+    void refresh();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 3000);
+    const onVisible = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [instructorId, caseVersion]);
   return { pending, decided };
 }
