@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ApiError } from '../api/errors';
 import { api } from '../api/client';
 import type { CaseDetail } from '../api/types';
 import { isFinal } from '../lib/states';
@@ -18,9 +19,13 @@ export function useCaseDetail(caseId: string | null | undefined) {
       return;
     }
     let alive = true;
+    let busy = false;
+    let denied = false;
     detailRef.current = null;
 
     const refresh = async () => {
+      if (!alive || busy || denied) return;
+      busy = true;
       try {
         const d = await api.getCase(caseId);
         if (!alive || d.case.case_id !== caseId) return;
@@ -28,15 +33,18 @@ export function useCaseDetail(caseId: string | null | undefined) {
         setDetail(d);
         setError(null);
       } catch (e: unknown) {
+        if (e instanceof ApiError && [401, 403, 404].includes(e.status)) denied = true;
         if (alive) setError(e instanceof Error ? e.message : 'Could not load the case');
-      }
+      } finally { busy = false; }
     };
 
     void refresh();
     const timer = window.setInterval(() => {
-      if (!detailRef.current || !isFinal(detailRef.current.case.state)) void refresh();
+      if (!document.hidden && (!detailRef.current || !isFinal(detailRef.current.case.state))) void refresh();
     }, 3000);
-    return () => { alive = false; window.clearInterval(timer); };
+    const onVisible = () => { if (!document.hidden && (!detailRef.current || !isFinal(detailRef.current.case.state))) void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { alive = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [caseId, caseVersion]);
   return { detail: detail && detail.case.case_id === caseId ? detail : null, error };
 }

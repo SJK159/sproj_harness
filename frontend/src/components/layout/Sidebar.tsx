@@ -263,11 +263,10 @@ const KIND_ICON: Record<NotificationKind, { Icon: typeof Bell; cls: string }> = 
 };
 
 function NotificationsBell() {
-  const { identity, notifications, markAllRead, role, openSession, setReviewCaseId } = useApp();
+  const { notifications, markAllRead, role, openSession, setReviewCaseId } = useApp();
   const [open, setOpen] = useState(false);
   const [fresh, setFresh] = useState<number[]>([]);
   const btn = useRef<HTMLButtonElement>(null);
-  if (identity) return <button type="button" disabled title="Notifications are not available yet" aria-label="Notifications are not available yet" className="p-1.5 text-faint"><Bell className="h-4 w-4" /></button>;
   const unread = notifications.filter((n) => !n.read_at).length;
   const toggle = () => {
     if (!open) { setFresh(notifications.filter((n) => !n.read_at).map((n) => n.notification_id)); markAllRead(); }

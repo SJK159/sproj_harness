@@ -13,11 +13,15 @@ export function useInstructorCases() {
   const [decided, setDecided] = useState<Case[] | null>(null);
   useEffect(() => {
     let alive = true;
+    let busy = false;
     const refresh = async () => {
+      if (busy || !alive) return;
+      busy = true;
       const [p, d] = await Promise.allSettled([api.listPending(instructorId), api.listDecided(instructorId)]);
+      busy = false;
       if (!alive) return;
-      setPending(p.status === 'fulfilled' ? p.value : []);
-      setDecided(d.status === 'fulfilled' ? d.value : []);
+      if (p.status === 'fulfilled') setPending(p.value);
+      if (d.status === 'fulfilled') setDecided(d.value);
     };
     void refresh();
     const timer = window.setInterval(() => {

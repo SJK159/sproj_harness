@@ -213,7 +213,7 @@ For harness hosting, provision a supported project runtime without replacing OS 
 | 3 | Implement four MCP dashboard operations | **Complete:** ownership and foreign-ID negative tests pass; regression remains green |
 | 4 | Wire BFF routes through MCP | Authenticated contracts work; no SQL authorization bypass |
 | 5 | Isolate optional Sakai token failures | **Complete:** FE-only flow works without Sakai token; Sakai failures remain explicit |
-| 6 | Real identity/model checks | **Partial:** real worker/FE tokens and FE→Zambeel live MCP call pass; real user sessions and model calls remain |
+| 6 | Real identity/model checks | **Partial:** real worker/FE tokens and FE→Zambeel live MCP call pass; S1/S2/I1/I2 browser sessions and model calls now exercised; full matrix below remains |
 | 7 | Full FE acceptance | Happy and negative paths yield correct canonical state/audit/notifications |
 | 8 | Failure/recovery acceptance | Restarts, ambiguous responses and retries cannot duplicate enrollment |
 | 9 | Real Sakai agent acceptance | Correct course reads, cross-course denial, no FE writes/credential leakage |
@@ -328,5 +328,29 @@ Original assignment/status/Entra PDFs, account spreadsheets, screenshots and the
 - **4 December — BFF startup:** the private BFF configuration started on loopback; `/auth/status` returned unauthenticated without exposing cache, access-token or secret fields. Interactive Entra sign-in is the next acceptance gate.
 - **6 December — live browser acceptance:** signed-in S1 created and confirmed `FE-745e4470` for `CS412-S1`; I1 approved it; one worker attempt completed the case and created one `FORCE` enrollment. The database integrity check passed. S2 saw no cases, and I2 saw no pending/decided cases; I2 opening S1's case returned `Operation is not permitted for this user`.
 - **6 December — rejection acceptance:** S2 created and confirmed `FE-48a5324f` for eligible `CS360-S1`; I1 rejected it with a recorded reason. The case is `REJECTED` and the database contains zero enrollment rows for its idempotency key.
-- **6 December — Sakai acceptance:** S1's real Entra-backed session resolved to `sproj-test-course-a` only. Reading that site's announcement succeeded; requesting `sproj-test-course-b` was denied and the response listed only Course A as permitted.
+- **6 December — Sakai acceptance:** S1's real Entra-backed session resolved to `sproj-test-course-a` only. Reading that site's announcement succeeded; requesting `sproj-test-course-b` produced an assistant refusal listing only Course A. The screenshot shows no tool call for that refusal, so this is not evidence of a direct live MCP authorization denial; that check remains pending.
 - **6 December — frontend freshness/focus fixes:** `useCaseDetail` now polls active case details every three seconds and stops at terminal states, so a worker completion appears without a manual refresh once the case is open. The instructor pending/decided lists now poll every three seconds while visible and refresh when the tab becomes visible. The rejection dialog focus callback was stabilized so typing a reason no longer jumps focus to other controls. Commits: `c05eb36`, `d824c16`, `bde1888`.
+
+
+### 6 December continuation: polling, backup, and remaining work
+
+- GitHub backup `backup/Fall-Final-2026-12-06-0130` preserves commit `96d8b02`. Continue implementation on `Fall-Final`.
+- User explicitly skipped another manual polling smoke test. Automated browser verification uses simulated API responses and must not be reported as live Entra acceptance.
+- Enabled the signed-in notification bell and recipient polling every five seconds alongside student session refresh. Hidden tabs pause polling and refresh on visibility return. Read acknowledgements only update after server success; failure leaves notices unread for retry.
+- Instructor list polling now retains previous data on transient errors and prevents overlapping requests within each mounted hook. Active case polling also prevents overlap, pauses while hidden, and stops on terminal states or 401/403/404. Separate mounted consumers may still make independent requests.
+- These changes refresh UI state; they do not start the durable worker. Hosted deployment still needs a continuously supervised worker process.
+
+Remaining work, in order:
+
+1. **Finish local acceptance evidence:** verify real recipient notifications/read persistence, direct MCP cross-course denial (the prior model refusal is insufficient), unauthorized decision attempts and cancellation. Use isolated fixtures for mutations; preserve the two manually reviewed cases.
+2. **Recovery checks:** execute controlled restart/retry/response-loss tests and confirm one enrollment per idempotency key, durable jobs and canonical UI recovery. Record which checks use synthetic issuance versus real Entra tokens.
+3. **Deployment preparation:** prepare reviewed systemd units for BFF, FE, Zambeel, Sakai adapter and worker; install a supported isolated Python runtime (VM currently has Python 3.8); build frontend; configure shared local SQLite storage and private service configs with Linux paths. Preserve existing Sakai/Tomcat/MariaDB and OS Python.
+4. **HTTPS and identity configuration:** validate app hostname DNS/TLS, Apache frontend/API/SSE proxy, exact Entra redirect URI and allowed origin, secure cookie settings, and OAuth-safe access logging. Give Ammar exact browser steps for any Entra portal edits needed.
+5. **Hosted acceptance:** test login and streaming, approval→worker→completed, rejection, isolation, notifications, Sakai permitted/denied reads and service restart recovery through the hosted URL.
+6. **Final handoff:** rerun relevant regression/integrity checks, record commits and sanitized evidence, document startup/recovery/rollback and remaining limitations, then prepare Saad's handoff. Do not send teammates messages without explicit user authorization.
+
+Deployment is not yet complete. The local successful enrollment/rejection screenshots do not establish hosted readiness.
+
+Polling verification: production HTTP-mode frontend build/typecheck passed. `tests/browser-auth.cjs` passed with headless Chrome and mocked auth/API: sign-in gate, mapped identity, CSRF logout, 401 reset, delayed notification arrival, failed read remaining unread and successful read acknowledgement. Build with `VITE_USE_MOCK=false VITE_API_BASE_URL=http://localhost:8000 npm run build --prefix frontend` before running the browser test. Playwright was installed outside the repository at `/tmp/sproj-browser-check`; run with `NODE_PATH=/tmp/sproj-browser-check/node_modules PLAYWRIGHT_CHANNEL=chrome node tests/browser-auth.cjs`. This test does not use real credentials.
+
+Offline regression after polling changes: **398 passed, 11 deselected** (`not live`), with one existing Pydantic forward-reference warning. No live Microsoft/hosted workflow was claimed by this run.

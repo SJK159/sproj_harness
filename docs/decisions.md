@@ -434,3 +434,8 @@ it separates implemented code, teammate evidence, independently verified results
 and pending live acceptance. Private configuration has been received; do not
 repeat historical requests for it or commit its contents. Missing dashboard MCP
 operations and full real-user workflow testing remain subsequent milestones.
+
+
+## 2026-12-06 — Visible-tab polling and notification delivery
+
+Enable the existing authenticated notification contracts in the frontend instead of disabling the bell for Entra users. Poll recipient notices/student sessions every five seconds and instructor lists/active case detail every three seconds; pause in hidden tabs and refresh on return. Prevent overlapping requests within each polling loop and retain instructor list data on transient failures. Only mark notification reads after server acknowledgement. Terminal cases and explicit case access/not-found failures stop detail polling. This is UI freshness, separate from durable worker scheduling. Manual polling repetition was skipped at Ammar's request; automated browser coverage uses simulated API responses.

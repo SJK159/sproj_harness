@@ -110,25 +110,31 @@ export function AppProvider({ children, onReset, identity }: { children: ReactNo
   }, [role, studentId]);
 
   const refreshNotifications = useCallback(async () => {
-    if (identity) return; // FE has no notification contract yet; UI labels this unavailable.
     const id = actorId;
     try {
       const n = await api.listNotifications(id);
       if (actorRef.current === id) setNotifications(n);
     } catch { /* keep previous */ }
-  }, [actorId, identity]);
+  }, [actorId]);
 
   useEffect(() => {
-    if (!identity || role !== 'student') return;
     let stopped = false;
-    let timer: ReturnType<typeof setTimeout>;
+    let busy = false;
     const poll = async () => {
-      await refreshSessions();
-      if (!stopped) timer = setTimeout(() => { void poll(); }, 5000);
+      if (stopped || busy || document.hidden) return;
+      busy = true;
+      try { await Promise.all([refreshSessions(), refreshNotifications()]); }
+      finally { busy = false; }
     };
-    timer = setTimeout(() => { void poll(); }, 5000);
-    return () => { stopped = true; clearTimeout(timer); };
-  }, [identity, role, refreshSessions]);
+    const timer = window.setInterval(() => { void poll(); }, 5000);
+    const onVisible = () => { if (!document.hidden) void poll(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [refreshSessions, refreshNotifications]);
 
   useEffect(() => {
     setSessions(null);
@@ -169,13 +175,17 @@ export function AppProvider({ children, onReset, identity }: { children: ReactNo
   }, []);
 
   const markAllRead = useCallback(() => {
-    setNotifications((prev) => {
-      const ids = prev.filter((n) => !n.read_at).map((n) => n.notification_id);
-      if (ids.length) void api.markNotificationsRead(ids);
+    const id = actorId;
+    const ids = notifications.filter((n) => !n.read_at).map((n) => n.notification_id);
+    if (!ids.length) return;
+    // Only acknowledge reads after the server accepts them. A failed write stays unread.
+    void api.markNotificationsRead(ids).then(() => {
+      if (actorRef.current !== id) return;
       const ts = new Date().toISOString();
-      return prev.map((n) => (n.read_at ? n : { ...n, read_at: ts }));
-    });
-  }, []);
+      setNotifications((prev) => prev.map((n) => ids.includes(n.notification_id) ? { ...n, read_at: n.read_at ?? ts } : n));
+      void refreshNotifications();
+    }).catch(() => { /* Leave unread so opening the bell can retry. */ });
+  }, [actorId, notifications, refreshNotifications]);
 
   const value = useMemo<AppState>(() => ({
     identity, role, setRole: (r) => { if (!identity) setRoleState(r); },
