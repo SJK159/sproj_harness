@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ArrowLeft, Check, ShieldX, X } from 'lucide-react';
 import { api, type Decision } from '../../api/client';
@@ -27,6 +27,7 @@ export function CaseReview({ caseId }: { caseId: string }) {
   const [refusal, setRefusal] = useState<{ error: string; status: number | null } | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const closeReject = useCallback(() => setRejectOpen(false), []);
 
   const decide = async (decision: Decision, why?: string) => {
     setBusy(decision);
@@ -157,7 +158,7 @@ export function CaseReview({ caseId }: { caseId: string }) {
         </div>
       </div>
 
-      <Dialog open={rejectOpen} onClose={() => setRejectOpen(false)} title={`Reject ${c.offering_id} for ${c.student_id}?`}>
+      <Dialog open={rejectOpen} onClose={closeReject} title={`Reject ${c.offering_id} for ${c.student_id}?`}>
         <form onSubmit={(e) => { e.preventDefault(); if (!reason.trim()) return; setRejectOpen(false); void decide('reject', reason.trim()); }}>
           <label className="block text-[13px] text-muted" htmlFor="reject-reason">Reason (the student will see this)</label>
           <textarea id="reject-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} required
